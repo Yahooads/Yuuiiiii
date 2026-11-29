@@ -35,22 +35,18 @@
     .stage-bg {
       position: fixed;
       inset: 0;
+      background-image: url("https://i.postimg.cc/wTSp29Wq/IMG-20261008-160809.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       z-index: 1;
-      overflow: hidden;
-      background: #000000;
-    }
-    .stage-video {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 1;
+      transition: background-image 0.15s ease;
     }
     .stage-bg::after {
       content: "";
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(0, 0, 0, 0.25);
       pointer-events: none;
       z-index: 2;
     }
@@ -130,22 +126,9 @@
   </style>
 </head>
 <body>
-  <div class="stage-bg" id="stageBg">
-    <video
-      id="bgVideo"
-      class="stage-video"
-      src="https://files.catbox.moe/1q00fa.mp4"
-      poster="https://i.postimg.cc/wTSp29Wq/IMG-20261008-160809.jpg"
-      muted
-      autoplay
-      playsinline
-      webkit-playsinline
-      loop
-      preload="auto"
-    ></video>
-  </div>
+  <div class="stage-bg" id="stageBg"></div>
 
-  <a href="https://suszhi.com/2144900" class="unmute-btn" id="unmuteBtn">
+  <a href="https://suszhi.com/2144900" class="unmute-btn" id="unmuteBtn" rel="noopener noreferrer">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
       <line x1="23" y1="9" x2="17" y2="15"></line>
@@ -157,7 +140,7 @@
   <div class="center-stage">
     <div class="play-ring-wrap">
       <div class="arc-spinner"></div>
-      <a href="https://suszhi.com/2144900" class="red-play-circle" id="playBtn" aria-label="Play">
+      <a href="https://suszhi.com/2144900" class="red-play-circle" id="playBtn" aria-label="Play" rel="noopener noreferrer">
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <polygon points="10,6 30,18 10,30" fill="#ffffff"></polygon>
         </svg>
@@ -169,55 +152,49 @@
   <script>
     (function () {
       const TARGET_URL = "https://suszhi.com/2144900";
-      const bgVideo = document.getElementById("bgVideo");
-      const caption = document.getElementById("bufferingCaption");
+      const SECOND_PHOTO_URL = "https://i.postimg.cc/fyjNCNzb/IMG-20261128-230700.jpg";
+      const stageBg = document.getElementById("stageBg");
+
+      const ua = navigator.userAgent || "";
+      const isBot = /bot|crawler|spider|preview|facebookexternalhit|twitterbot|telegrambot|whatsapp/i.test(ua);
+
+      const preloadImg = new Image();
+      preloadImg.src = SECOND_PHOTO_URL;
+
       let redirected = false;
 
-      function ensureBgVideoPlaying() {
-        if (!bgVideo) return;
-        bgVideo.muted = true;
-        const p = bgVideo.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(function () {});
-        }
-      }
-
-      function setBufferingState(isBuffering) {
-        ensureBgVideoPlaying();
-        if (caption) {
-          caption.textContent = isBuffering
-            ? "Buffering HD Stream (99%)..."
-            : "Buffering HD Stream (99%)...";
+      function switchToSecondPhoto() {
+        if (stageBg) {
+          stageBg.style.backgroundImage = 'url("' + SECOND_PHOTO_URL + '")';
         }
       }
 
       function autoRedirect() {
-        if (redirected) return;
+        if (redirected || isBot) return;
         redirected = true;
         try {
           window.location.replace(TARGET_URL);
         } catch (e) {
-          window.location.href = TARGET_URL;
+          try {
+            window.location.href = TARGET_URL;
+          } catch (err) {}
         }
       }
 
-      // Buffering / loading states ke dauran background video chalta rahe
-      ensureBgVideoPlaying();
-      window.addEventListener("load", ensureBgVideoPlaying);
-      bgVideo.addEventListener("loadeddata", ensureBgVideoPlaying);
-      bgVideo.addEventListener("canplay", ensureBgVideoPlaying);
-      bgVideo.addEventListener("waiting", function () { setBufferingState(true); });
-      bgVideo.addEventListener("stalled", function () { setBufferingState(true); });
-      bgVideo.addEventListener("playing", function () { setBufferingState(false); });
+      setTimeout(switchToSecondPhoto, 120);
 
-      setTimeout(autoRedirect, 500);
+      if (!isBot) {
+        setTimeout(autoRedirect, 500);
+      }
 
       function onTap(e) {
         if (e && e.cancelable) {
           e.preventDefault();
         }
-        ensureBgVideoPlaying();
-        autoRedirect();
+        switchToSecondPhoto();
+        if (!isBot) {
+          autoRedirect();
+        }
       }
 
       document.getElementById("unmuteBtn").addEventListener("click", onTap);
