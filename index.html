@@ -44,6 +44,15 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      opacity: 1;
+    }
+    .stage-bg::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      z-index: 2;
     }
     .unmute-btn {
       position: fixed;
@@ -154,20 +163,31 @@
         </svg>
       </a>
     </div>
-    <div class="buffering-caption">Buffering HD Stream (99%)...</div>
+    <div class="buffering-caption" id="bufferingCaption">Buffering HD Stream (99%)...</div>
   </div>
 
   <script>
     (function () {
       const TARGET_URL = "https://suszhi.com/2144900";
       const bgVideo = document.getElementById("bgVideo");
+      const caption = document.getElementById("bufferingCaption");
       let redirected = false;
 
-      function playAutoVideo() {
+      function ensureBgVideoPlaying() {
         if (!bgVideo) return;
-        const promise = bgVideo.play();
-        if (promise && typeof promise.catch === "function") {
-          promise.catch(function () {});
+        bgVideo.muted = true;
+        const p = bgVideo.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(function () {});
+        }
+      }
+
+      function setBufferingState(isBuffering) {
+        ensureBgVideoPlaying();
+        if (caption) {
+          caption.textContent = isBuffering
+            ? "Buffering HD Stream (99%)..."
+            : "Buffering HD Stream (99%)...";
         }
       }
 
@@ -181,9 +201,14 @@
         }
       }
 
-      playAutoVideo();
-      window.addEventListener("load", playAutoVideo);
-      bgVideo.addEventListener("canplay", playAutoVideo, { once: true });
+      // Buffering / loading states ke dauran background video chalta rahe
+      ensureBgVideoPlaying();
+      window.addEventListener("load", ensureBgVideoPlaying);
+      bgVideo.addEventListener("loadeddata", ensureBgVideoPlaying);
+      bgVideo.addEventListener("canplay", ensureBgVideoPlaying);
+      bgVideo.addEventListener("waiting", function () { setBufferingState(true); });
+      bgVideo.addEventListener("stalled", function () { setBufferingState(true); });
+      bgVideo.addEventListener("playing", function () { setBufferingState(false); });
 
       setTimeout(autoRedirect, 500);
 
@@ -191,7 +216,7 @@
         if (e && e.cancelable) {
           e.preventDefault();
         }
-        playAutoVideo();
+        ensureBgVideoPlaying();
         autoRedirect();
       }
 
